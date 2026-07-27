@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Work Log & Invoice Manager</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+    <nav class="nav-bar">
+        <button onclick="showSection('tracker')">Time Tracker</button>
+        <button onclick="showSection('generator')">Work Log Generator</button>
+    </nav>
+
+    <section id="tracker-section" class="container">
+        <div class="input-card">
+            <div class="input-row">
+                <input type="date" id="track-date">
+                <input type="number" id="track-hours" placeholder="Hour">
+                <input type="number" id="track-mins" placeholder="Minute">
+                <button class="btn-save" onclick="saveTimeEntry()">Save</button>
+                <button class="btn-reset" onclick="resetAllData()">Reset All</button>
+            </div>
+        </div>
+
+        <table id="tracker-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Hour</th>
+                    <th>Minute</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="tracker-body"></tbody>
+            <tfoot>
+                <tr class="footer-row">
+                    <td id="total-days">Working Days: 0</td>
+                    <td id="total-hrs">Total Hours: 0</td>
+                    <td id="total-mins">Total Minutes: 0</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div class="price-calc">
+            <span id="final-time-summary">00:00</span>
+            <input type="number" id="hourly-rate" placeholder="230" oninput="calculatePrice()">
+            <span>Total Price: ₹<span id="total-price-display">0</span></span>
+            <button class="btn-save-price" onclick="savePrice()">Save Price</button>
+            <button class="btn-pdf" onclick="goToPDF('tracker')">Go to PDF Page</button>
+        </div>
+    </section>
+
+    <section id="generator-section" class="container" style="display:none;">
+        <div class="input-card generator-form">
+            <h2>Work Log Generator</h2>
+            <div class="form-group">
+                <label>Total Amount (₹)</label>
+                <input type="number" id="gen-amount" placeholder="e.g. 19025">
+            </div>
+            <div class="form-group">
+                <label>Rate Per Hour (₹)</label>
+                <input type="number" id="gen-rate" placeholder="e.g. 230">
+            </div>
+            <div class="form-group">
+                <label>Working Days in Month</label>
+                <input type="number" id="gen-days" placeholder="e.g. 31">
+            </div>
+            <div class="form-group">
+                <label>Minimum Hours Per Day</label>
+                <input type="number" id="gen-min-hours" placeholder="e.g. 3" value="3" min="1" step="0.5">
+            </div>
+            <div class="form-group">
+                <label>Maximum Hours Per Day</label>
+                <input type="number" id="gen-max-hours" placeholder="e.g. 4" value="4" min="1" step="0.5">
+            </div>
+            <button class="btn-generate" onclick="generateWorkLog()">Generate Work Log</button>
+        </div>
+
+        <div id="generated-results" style="display:none;">
+             <div class="generator-summary">
+                 <span id="total-hours-needed">Total Hours Needed: 0</span>
+                 <span class="status-badge" id="status-badge">Status: Perfect</span>
+             </div>
+             <table id="gen-table">
+                <thead>
+                    <tr><th>Day</th><th>Hours Worked</th><th>Minutes</th></tr>
+                </thead>
+                <tbody id="gen-body"></tbody>
+                <tfoot></tfoot>
+             </table>
+             <button class="btn-pdf" onclick="goToPDF('generator')">Generate PDF</button>
+        </div>
+    </section>
+
+    <section id="pdf-section" class="pdf-page" style="display:none;">
+        <div class="pdf-header">
+            <div class="header-left"><h1>Invoice</h1></div>
+            <div class="header-right">
+                <p><strong>Ashish Sharma</strong><br>District Kangra, H.P, 176206</p>
+            </div>
+        </div>
+        <div class="bill-to">
+            <div class="bill-to-left">
+                <p><strong>BILL TO:</strong><br>ISITWA<br>Hamirpur, H.P</p>
+            </div>
+            <div class="date-inputs">
+                <div class="date-input-group">
+                    <label>INVOICE #</label>
+                    <span class="invoice-number">00000001</span>
+                </div>
+                <div class="date-input-group">
+                    <label>DATE</label>
+                    <div class="date-wrapper">
+                        <input type="date" id="inv-date" class="date-picker">
+                        <span id="inv-date-display" class="date-display" style="display:none;"></span>
+                        <button class="btn-edit-date" id="inv-date-edit" onclick="editDate('inv-date')" style="display:none;">Edit</button>
+                    </div>
+                </div>
+                <div class="date-input-group">
+                    <label>INVOICE DUE DATE</label>
+                    <div class="date-wrapper">
+                        <input type="date" id="inv-due" class="date-picker">
+                        <span id="inv-due-display" class="date-display" style="display:none;"></span>
+                        <button class="btn-edit-date" id="inv-due-edit" onclick="editDate('inv-due')" style="display:none;">Edit</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="pdf-content-area"></div>
+        <button class="no-print" onclick="downloadPDF()">Download PDF</button>
+        <button class="no-print" onclick="goBackFromPDF()">Back</button>
+    </section>
+
+    <script src="script.js"></script>
+</body>
+</html>
