@@ -1,21 +1,34 @@
+// ==========================================================================
+// BillPay & WorkLog - Core Application Logic
+// ==========================================================================
+
 let trackerData = JSON.parse(localStorage.getItem('workTracker')) || [];
 let editingIndex = null;
 let savedPrice = JSON.parse(localStorage.getItem('savedPrice')) || null;
-let generatorData = [];
-let currentPDFSource = 'tracker';
 
+// Automate Modal State
+let automateDaysState = [];
+let activePreset = 'sundays-off';
+
+// --- NAVIGATION ---
 function showSection(sectionId) {
-    document.getElementById('tracker-section').style.display = sectionId === 'tracker' ? 'block' : 'none';
-    document.getElementById('generator-section').style.display = sectionId === 'generator' ? 'block' : 'none';
-    document.getElementById('pdf-section').style.display = sectionId === 'pdf' ? 'block' : 'none';
+    const trackerSec = document.getElementById('tracker-section');
+    const pdfSec = document.getElementById('pdf-section');
+    const navTrackerBtn = document.getElementById('nav-tracker-btn');
     
-    const navBar = document.querySelector('.nav-bar');
-    if (navBar) {
-        navBar.style.display = sectionId === 'pdf' ? 'none' : 'flex';
+    if (sectionId === 'tracker') {
+        trackerSec.style.display = 'flex';
+        pdfSec.style.display = 'none';
+        if (navTrackerBtn) navTrackerBtn.classList.add('active');
+    } else {
+        trackerSec.style.display = 'none';
+        pdfSec.style.display = 'block';
+        if (navTrackerBtn) navTrackerBtn.classList.remove('active');
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// --- HELPER: DATE FORMATTER ---
+// --- HELPER: DATE FORMATTING & METADATA ---
 function formatDate(dateString) {
     if (!dateString) return '';
     const dateObj = new Date(dateString + 'T00:00:00');
@@ -25,63 +38,202 @@ function formatDate(dateString) {
     return `${day}-${month}-${year}`;
 }
 
-// --- TRACKER LOGIC ---
-function saveTimeEntry() {
-    const date = document.getElementById('track-date').value;
-    const hrs = parseInt(document.getElementById('track-hours').value) || 0;
-    const mins = parseInt(document.getElementById('track-mins').value) || 0;
+function getDayInfo(dateString) {
+    if (!dateString) return { dayName: '', type: 'weekday' };
+    const dateObj = new Date(dateString + 'T00:00:00');
+    const dayOfWeek = dateObj.getDay(); // 0 = Sun, 6 = Sat
+    const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+    
+    let type = 'weekday';
+    if (dayOfWeek === 0) type = 'sunday';
+    else if (dayOfWeek === 6) type = 'saturday';
+    
+    return { dayName, type };
+}
 
-    if(!date) return alert("Please select a date");
+// --- TOAST NOTIFICATIONS (Professional Vector Icons) ---
+let toastTimer = null;
+function showToast(message, type = 'success') {
+    const toast = document.getElementById('toast-notification');
+    if (!toast) return;
+
+    const iconSvg = type === 'success'
+        ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+        : type === 'danger'
+        ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+        : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
+
+    toast.className = `toast-box ${type}`;
+    toast.innerHTML = `<span class="toast-icon">${iconSvg}</span> <span>${message}</span>`;
+    toast.style.display = 'flex';
+
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.style.display = 'none';
+    }, 3500);
+}
+
+// --- MANUAL TIME ENTRY LOGIC ---
+function saveTimeEntry() {
+    const dateInput = document.getElementById('track-date');
+    const hoursInput = document.getElementById('track-hours');
+    const minsInput = document.getElementById('track-mins');
+
+    const date = dateInput.value;
+    const hrsInputVal = parseInt(hoursInput.value) || 0;
+    const minsInputVal = parseInt(minsInput.value) || 0;
+
+    if (!date) {
+        showToast("Please select a date", "danger");
+        dateInput.focus();
+        return;
+    }
+
+    if (hrsInputVal === 0 && minsInputVal === 0) {
+        showToast("Please enter working hours or minutes", "danger");
+        hoursInput.focus();
+        return;
+    }
+
+    // Normalize minutes if user entered >= 60 minutes
+    const hrs = hrsInputVal + Math.floor(minsInputVal / 60);
+    const mins = minsInputVal % 60;
 
     if (editingIndex !== null) {
         trackerData[editingIndex] = { date, hrs, mins };
         editingIndex = null;
+        showToast(`Entry updated successfully (${formatDate(date)})`, "success");
     } else {
-        trackerData.push({ date, hrs, mins });
+        // Check if date already exists
+        const existingIdx = trackerData.findIndex(item => item.date === date);
+        if (existingIdx !== -1) {
+            if (confirm(`An entry for ${formatDate(date)} already exists. Do you want to overwrite it?`)) {
+                trackerData[existingIdx] = { date, hrs, mins };
+                showToast(`Date ${formatDate(date)} updated`, "success");
+            } else {
+                return;
+            }
+        } else {
+            trackerData.push({ date, hrs, mins });
+            showToast(`New entry saved (${formatDate(date)})`, "success");
+        }
     }
     
+    // Always keep entries sorted by date
+    trackerData.sort((a, b) => a.date.localeCompare(b.date));
     localStorage.setItem('workTracker', JSON.stringify(trackerData));
     
-    document.getElementById('track-date').value = '';
-    document.getElementById('track-hours').value = '';
-    document.getElementById('track-mins').value = '';
+    dateInput.value = '';
+    hoursInput.value = '';
+    minsInput.value = '';
     
     renderTracker();
 }
 
 function renderTracker() {
     const body = document.getElementById('tracker-body');
+    const emptyState = document.getElementById('empty-state');
+    const entriesBadge = document.getElementById('entries-counter-badge');
+    const tableEl = document.getElementById('tracker-table');
+
     body.innerHTML = '';
+    
+    // Sort chronologically
+    trackerData.sort((a, b) => a.date.localeCompare(b.date));
+
+    if (trackerData.length === 0) {
+        if (emptyState) emptyState.style.display = 'block';
+        if (tableEl) tableEl.style.display = 'none';
+        if (entriesBadge) entriesBadge.innerText = '0 entries';
+        
+        document.getElementById('total-days').innerHTML = `<strong>Working Days:</strong> 0`;
+        document.getElementById('total-hrs').innerHTML = `<strong>0</strong> hrs`;
+        document.getElementById('total-mins').innerHTML = `<strong>0</strong> mins`;
+        const netEl = document.getElementById('total-net-time');
+        if (netEl) netEl.innerHTML = `<strong>Net: 0h 0m</strong>`;
+
+        document.getElementById('final-time-summary').innerText = '00:00';
+        const decimalEl = document.getElementById('decimal-time-summary');
+        if (decimalEl) decimalEl.innerText = '0.00 Decimal Hours';
+
+        document.getElementById('total-price-display').innerText = '0.00';
+        const breakdownEl = document.getElementById('price-calc-breakdown');
+        if (breakdownEl) breakdownEl.innerText = '0.00 hrs × ₹0';
+        return;
+    }
+
+    if (emptyState) emptyState.style.display = 'none';
+    if (tableEl) tableEl.style.display = 'table';
+    if (entriesBadge) entriesBadge.innerText = `${trackerData.length} entries`;
+
     let rawH = 0;
     let rawM = 0;
+    let totalMinutes = 0;
 
     trackerData.forEach((item, index) => {
-        rawH += item.hrs;
-        rawM += item.mins;
+        const h = parseInt(item.hrs) || 0;
+        const m = parseInt(item.mins) || 0;
+        rawH += h;
+        rawM += m;
+        totalMinutes += (h * 60) + m;
+        
+        const dayInfo = getDayInfo(item.date);
         
         body.innerHTML += `
             <tr>
-                <td>${formatDate(item.date)}</td>
-                <td>${item.hrs}</td>
-                <td>${item.mins}</td>
                 <td>
-                    <button class="btn-edit" onclick="editEntry(${index})">Edit</button>
-                    <button class="btn-delete" onclick="deleteEntry(${index})">Delete</button>
+                    <div class="date-cell">
+                        <span class="day-badge ${dayInfo.type}">${dayInfo.dayName}</span>
+                        <span>${formatDate(item.date)}</span>
+                    </div>
+                </td>
+                <td><strong>${h}</strong> hrs</td>
+                <td><strong>${m}</strong> mins</td>
+                <td class="text-center">
+                    <div class="actions-cell">
+                        <button class="btn-edit" onclick="editEntry(${index})" title="Edit hours">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                            <span>Edit</span>
+                        </button>
+                        <button class="btn-delete" onclick="deleteEntry(${index})" title="Skip / Remove this day">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                            <span>Delete</span>
+                        </button>
+                    </div>
                 </td>
             </tr>`;
     });
 
-    let finalH = rawH + Math.floor(rawM / 60);
-    let finalM = rawM % 60;
+    const finalH = Math.floor(totalMinutes / 60);
+    const finalM = totalMinutes % 60;
+    const totalDecimalHrs = totalMinutes / 60;
 
-    document.getElementById('total-days').innerText = `Working Days: ${trackerData.length}`;
-    document.getElementById('total-hrs').innerText = `Total Hours: ${rawH}`;
-    document.getElementById('total-mins').innerText = `Total Minutes: ${rawM}`;
+    // Column 2 sums hours, Column 3 sums minutes, Column 4 shows Net converted time
+    document.getElementById('total-days').innerHTML = `<strong>Working Days:</strong> ${trackerData.length}`;
+    document.getElementById('total-hrs').innerHTML = `<strong>${rawH}</strong> hrs`;
+    document.getElementById('total-mins').innerHTML = `<strong>${rawM}</strong> mins`;
+    const netEl = document.getElementById('total-net-time');
+    if (netEl) {
+        netEl.innerHTML = `<strong>Net: ${finalH}h ${finalM}m</strong>`;
+    }
     
+    // Displays e.g. "90:00"
     document.getElementById('final-time-summary').innerText = 
         `${String(finalH).padStart(2, '0')}:${String(finalM).padStart(2, '0')}`;
+
+    // Displays e.g. "90.00 Decimal Hours (90h 00m)"
+    const decimalEl = document.getElementById('decimal-time-summary');
+    if (decimalEl) {
+        decimalEl.innerText = `${totalDecimalHrs.toFixed(2)} Decimal Hours (${finalH}h ${finalM}m)`;
+    }
     
-    if (savedPrice) {
+    if (savedPrice && document.getElementById('hourly-rate').value === '') {
         document.getElementById('hourly-rate').value = savedPrice.rate;
     }
     
@@ -90,24 +242,40 @@ function renderTracker() {
 
 function calculatePrice() {
     const rate = parseFloat(document.getElementById('hourly-rate').value) || 0;
-    let totalH = 0;
-    let totalM = 0;
+    let totalMinutes = 0;
 
     trackerData.forEach(item => {
-        totalH += item.hrs;
-        totalM += item.mins;
+        const h = parseInt(item.hrs) || 0;
+        const m = parseInt(item.mins) || 0;
+        totalMinutes += (h * 60) + m;
     });
 
-    const totalDecimalHrs = totalH + (totalM / 60);
+    const totalDecimalHrs = totalMinutes / 60;
     const totalPrice = totalDecimalHrs * rate;
-    document.getElementById('total-price-display').innerText = totalPrice.toFixed(2);
+
+    // Formatted with commas and 2 decimals: e.g. "20,700.00"
+    const formattedPrice = totalPrice.toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
+    document.getElementById('total-price-display').innerText = formattedPrice;
+
+    const breakdownEl = document.getElementById('price-calc-breakdown');
+    if (breakdownEl) {
+        breakdownEl.innerText = `${totalDecimalHrs.toFixed(2)} hrs × ₹${rate.toFixed(2)}`;
+    }
 }
 
 function deleteEntry(index) {
-    if(confirm("Delete this entry?")) {
+    const item = trackerData[index];
+    const dateFormatted = formatDate(item.date);
+    
+    if (confirm(`Do you want to delete/skip the entry for ${dateFormatted}?`)) {
         trackerData.splice(index, 1);
         localStorage.setItem('workTracker', JSON.stringify(trackerData));
         renderTracker();
+        showToast(`Removed entry for ${dateFormatted}`, "info");
     }
 }
 
@@ -117,134 +285,271 @@ function editEntry(index) {
     document.getElementById('track-hours').value = item.hrs;
     document.getElementById('track-mins').value = item.mins;
     editingIndex = index;
+    
     document.querySelector('.input-card').scrollIntoView({ behavior: 'smooth' });
+    showToast(`Editing ${formatDate(item.date)}. Change hours/mins and click Save.`, "info");
 }
 
 function savePrice() {
     const rate = parseFloat(document.getElementById('hourly-rate').value) || 0;
-    if (rate <= 0) return alert("Enter valid rate");
+    if (rate <= 0) {
+        showToast("Please enter a valid rate", "danger");
+        return;
+    }
     
-    let totalH = 0, totalM = 0;
-    trackerData.forEach(item => { totalH += item.hrs; totalM += item.mins; });
-    const totalPrice = (totalH + (totalM/60)) * rate;
+    let totalMinutes = 0;
+    trackerData.forEach(item => {
+        const h = parseInt(item.hrs) || 0;
+        const m = parseInt(item.mins) || 0;
+        totalMinutes += (h * 60) + m;
+    });
+
+    const totalDecimalHrs = totalMinutes / 60;
+    const totalPrice = totalDecimalHrs * rate;
     
     savedPrice = { rate, totalPrice };
     localStorage.setItem('savedPrice', JSON.stringify(savedPrice));
-    alert("Price Saved!");
+    showToast(`Hourly Rate (₹${rate}) saved successfully.`, "success");
 }
 
 function resetAllData() {
-    if(confirm("Clear all data?")) {
+    if (confirm("Warning: Are you sure you want to clear all logged time entries?")) {
         trackerData = [];
         localStorage.removeItem('workTracker');
         localStorage.removeItem('savedPrice');
         savedPrice = null;
+        document.getElementById('hourly-rate').value = '';
         renderTracker();
+        showToast("All data cleared successfully.", "info");
     }
 }
 
-// --- GENERATOR LOGIC ---
-function generateWorkLog() {
-    const amount = parseFloat(document.getElementById('gen-amount').value);
-    const rate = parseFloat(document.getElementById('gen-rate').value);
-    const days = parseInt(document.getElementById('gen-days').value, 10);
-    let minH = parseFloat(document.getElementById('gen-min-hours').value);
-    let maxH = parseFloat(document.getElementById('gen-max-hours').value);
-    if (Number.isNaN(minH) || minH <= 0) minH = 3;
-    if (Number.isNaN(maxH) || maxH <= 0) maxH = 4;
-    if (minH >= maxH) return alert("Maximum hours must be greater than minimum hours");
+// ==========================================================================
+// AUTOMATE MONTH LOGIC
+// ==========================================================================
 
-    if (!amount || !rate || !days || days < 1) return alert("Fill all fields correctly");
+function openAutomateModal() {
+    const modal = document.getElementById('automate-modal');
+    modal.style.display = 'flex';
 
-    const totalHrsNeeded = amount / rate;
-    const minTotal = days * minH;
-    const maxTotal = days * maxH;
+    const monthInput = document.getElementById('auto-month');
+    
+    // If not already set, default to latest entry's month or current month
+    if (!monthInput.value) {
+        if (trackerData.length > 0) {
+            const latestDate = trackerData[trackerData.length - 1].date;
+            monthInput.value = latestDate.slice(0, 7);
+        } else {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            monthInput.value = `${yyyy}-${mm}`;
+        }
+    }
 
-    if (totalHrsNeeded < minTotal - 1e-6 || totalHrsNeeded > maxTotal + 1e-6) {
-        alert(`Amount not possible. Total hours needed: ${totalHrsNeeded.toFixed(2)}h. Allowed: ${minTotal.toFixed(2)}h to ${maxTotal.toFixed(2)}h`);
+    initAutomateDaysGrid();
+}
+
+function closeAutomateModal() {
+    const modal = document.getElementById('automate-modal');
+    modal.style.display = 'none';
+}
+
+function handleModalBackdropClick(event) {
+    if (event.target.id === 'automate-modal') {
+        closeAutomateModal();
+    }
+}
+
+function onAutoMonthChange() {
+    initAutomateDaysGrid();
+}
+
+function initAutomateDaysGrid() {
+    const monthVal = document.getElementById('auto-month').value;
+    if (!monthVal) return;
+
+    const parts = monthVal.split('-');
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10);
+
+    // Number of days in selected month
+    const totalDaysInMonth = new Date(year, month, 0).getDate();
+
+    automateDaysState = [];
+
+    for (let dayNum = 1; dayNum <= totalDaysInMonth; dayNum++) {
+        const dayStr = String(dayNum).padStart(2, '0');
+        const monthStr = String(month).padStart(2, '0');
+        const dateStr = `${year}-${monthStr}-${dayStr}`;
+        const dateObj = new Date(year, month - 1, dayNum);
+        const dayOfWeek = dateObj.getDay(); // 0 = Sun, 6 = Sat
+        const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+
+        // Apply current preset filter
+        let isSkipped = false;
+        if (activePreset === 'sundays-off' && dayOfWeek === 0) {
+            isSkipped = true;
+        } else if (activePreset === 'weekends-off' && (dayOfWeek === 0 || dayOfWeek === 6)) {
+            isSkipped = true;
+        } else if (activePreset === 'clear-all') {
+            isSkipped = true;
+        }
+
+        automateDaysState.push({
+            dayNum,
+            dateStr,
+            dayOfWeek,
+            dayName,
+            isSkipped
+        });
+    }
+
+    renderDaysGrid();
+    updateAutoSummary();
+}
+
+function renderDaysGrid() {
+    const container = document.getElementById('days-grid-container');
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    automateDaysState.forEach((day, index) => {
+        const card = document.createElement('div');
+        card.className = `day-card ${day.isSkipped ? 'is-skipped' : ''}`;
+        card.title = day.isSkipped ? `Click to include ${day.dateStr}` : `Click to skip ${day.dateStr} (Off Day)`;
+        card.onclick = () => toggleDaySkip(index);
+
+        card.innerHTML = `
+            <span class="day-name">${day.dayName}</span>
+            <span class="day-num">${String(day.dayNum).padStart(2, '0')}</span>
+            <span class="day-status">${day.isSkipped ? 'OFF' : 'WORK'}</span>
+        `;
+
+        container.appendChild(card);
+    });
+}
+
+function toggleDaySkip(index) {
+    if (!automateDaysState[index]) return;
+    
+    // Toggle skipped state
+    automateDaysState[index].isSkipped = !automateDaysState[index].isSkipped;
+    
+    // Custom change means preset is now custom
+    document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+
+    renderDaysGrid();
+    updateAutoSummary();
+}
+
+function applyPreset(preset) {
+    activePreset = preset;
+
+    // Update preset button active class
+    const buttons = {
+        'sundays-off': 'preset-sun',
+        'weekends-off': 'preset-sat-sun',
+        'all-days': 'preset-all',
+        'clear-all': 'preset-clear'
+    };
+
+    document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+    const targetBtn = document.getElementById(buttons[preset]);
+    if (targetBtn) targetBtn.classList.add('active');
+
+    // Update days in state
+    automateDaysState.forEach(day => {
+        if (preset === 'sundays-off') {
+            day.isSkipped = (day.dayOfWeek === 0);
+        } else if (preset === 'weekends-off') {
+            day.isSkipped = (day.dayOfWeek === 0 || day.dayOfWeek === 6);
+        } else if (preset === 'all-days') {
+            day.isSkipped = false;
+        } else if (preset === 'clear-all') {
+            day.isSkipped = true;
+        }
+    });
+
+    renderDaysGrid();
+    updateAutoSummary();
+}
+
+function updateAutoSummary() {
+    const dailyHrs = parseInt(document.getElementById('auto-daily-hours').value) || 0;
+    const dailyMins = parseInt(document.getElementById('auto-daily-mins').value) || 0;
+
+    const totalDays = automateDaysState.length;
+    const workingDays = automateDaysState.filter(d => !d.isSkipped).length;
+    const skippedDays = totalDays - workingDays;
+
+    const totalMinutes = workingDays * (dailyHrs * 60 + dailyMins);
+    const estH = Math.floor(totalMinutes / 60);
+    const estM = totalMinutes % 60;
+
+    document.getElementById('auto-stat-total').innerText = totalDays;
+    document.getElementById('auto-stat-work').innerText = workingDays;
+    document.getElementById('auto-stat-skipped').innerText = skippedDays;
+    const estDecimal = (totalMinutes / 60).toFixed(2);
+    document.getElementById('auto-stat-hours').innerText = `${estH}h ${estM}m (${estDecimal}h)`;
+}
+
+function executeAutomateGeneration() {
+    const monthVal = document.getElementById('auto-month').value;
+    const dailyHrs = parseInt(document.getElementById('auto-daily-hours').value) || 0;
+    const dailyMins = parseInt(document.getElementById('auto-daily-mins').value) || 0;
+
+    if (!monthVal) {
+        showToast("Please select a month", "danger");
         return;
     }
 
-    // Distribute total hours across days: start at minH each, add random chunks until exact match
-    const dayHours = new Array(days).fill(minH);
-    let remaining = totalHrsNeeded - minTotal;
-    const cap = maxH - minH;
-    let guard = 0;
-    while (remaining > 1e-5 && guard < days * 8000) {
-        guard++;
-        const i = Math.floor(Math.random() * days);
-        const room = maxH - dayHours[i];
-        if (room <= 1e-9) continue;
-        const step = Math.min(room, remaining, 0.2 + Math.random() * 0.45);
-        dayHours[i] += step;
-        remaining -= step;
-    }
-    for (let i = 0; i < days && remaining > 1e-5; i++) {
-        const room = maxH - dayHours[i];
-        const add = Math.min(room, remaining);
-        dayHours[i] += add;
-        remaining -= add;
+    if (dailyHrs === 0 && dailyMins === 0) {
+        showToast("Please enter daily hours or minutes", "danger");
+        document.getElementById('auto-daily-hours').focus();
+        return;
     }
 
-    generatorData = [];
-    for (let i = 0; i < days; i++) {
-        let daily = Math.min(maxH, Math.max(minH, dayHours[i]));
-        let h = Math.floor(daily);
-        let m = Math.round((daily - h) * 60);
-        if (m >= 60) {
-            h += Math.floor(m / 60);
-            m = m % 60;
+    const workingDays = automateDaysState.filter(d => !d.isSkipped);
+    if (workingDays.length === 0) {
+        showToast("No working days selected. Please select at least 1 day.", "danger");
+        return;
+    }
+
+    // Determine generation mode: replace-month or append
+    const mode = document.querySelector('input[name="auto-mode"]:checked').value;
+
+    if (mode === 'replace-month') {
+        // Remove existing entries that belong to this month
+        trackerData = trackerData.filter(item => !item.date.startsWith(monthVal));
+    }
+
+    // Create entries for working days
+    workingDays.forEach(day => {
+        // If append mode, check if date already exists and overwrite it
+        const existIdx = trackerData.findIndex(item => item.date === day.dateStr);
+        if (existIdx !== -1) {
+            trackerData[existIdx] = { date: day.dateStr, hrs: dailyHrs, mins: dailyMins };
+        } else {
+            trackerData.push({ date: day.dateStr, hrs: dailyHrs, mins: dailyMins });
         }
-        generatorData.push({ day: i + 1, h, m });
-    }
-
-    // Exact match: adjust last day by fractional-hour diff
-    let sumHrs = generatorData.reduce((acc, d) => acc + d.h + d.m / 60, 0);
-    let diff = totalHrsNeeded - sumHrs;
-    if (Math.abs(diff) > 1e-6) {
-        const last = generatorData[days - 1];
-        let lastTotal = last.h + last.m / 60 + diff;
-        lastTotal = Math.min(maxH, Math.max(minH, lastTotal));
-        last.h = Math.floor(lastTotal);
-        last.m = Math.round((lastTotal - last.h) * 60);
-        if (last.m >= 60) {
-            last.h += Math.floor(last.m / 60);
-            last.m = last.m % 60;
-        }
-    }
-
-    const el = document.getElementById('total-hours-needed');
-    if (el) el.textContent = `Total Hours Needed: ${totalHrsNeeded.toFixed(2)}`;
-
-    renderGeneratorTable(amount, rate);
-}
-
-function renderGeneratorTable(targetAmount, rate) {
-    const body = document.getElementById('gen-body');
-    body.innerHTML = '';
-    let rawH = 0;
-    let rawM = 0;
-
-    generatorData.forEach(item => {
-        rawH += item.h;
-        rawM += item.m;
-        body.innerHTML += `<tr><td>Day ${item.day}</td><td>${item.h}h ${item.m}m</td><td>${item.m}</td></tr>`;
     });
 
-    const totalH = rawH + Math.floor(rawM / 60);
-    const totalM = rawM % 60;
+    // Sort chronologically
+    trackerData.sort((a, b) => a.date.localeCompare(b.date));
+    localStorage.setItem('workTracker', JSON.stringify(trackerData));
 
-    const footer = document.querySelector('#gen-table tfoot');
-    footer.innerHTML = `<tr class="footer-row">
-        <td><strong>Days: ${generatorData.length}</strong></td>
-        <td><strong>Total: ${totalH}h ${totalM}m</strong></td>
-        <td><strong>Bill: ₹${Number(targetAmount).toFixed(2)}</strong></td>
-    </tr>`;
+    closeAutomateModal();
+    renderTracker();
 
-    document.getElementById('generated-results').style.display = 'block';
+    showToast(`Successfully auto-generated ${workingDays.length} working days.`, "success");
 }
 
-// --- PDF: invoice date fields (picker → text after select) ---
+// ==========================================================================
+// PDF INVOICE LOGIC (Preserving exact Ashish Sharma / ISITWA Invoice)
+// ==========================================================================
+
 function applyInvoiceDateUI(id) {
     const input = document.getElementById(id);
     const display = document.getElementById(id + '-display');
@@ -317,68 +622,65 @@ function restoreInvoiceDatesAfterPrint() {
     applyInvoiceDateUI('inv-due');
 }
 
-// --- PDF LOGIC (UPDATED) ---
-function goToPDF(source) {
-    currentPDFSource = source;
+function goToPDF() {
     showSection('pdf');
     renderPDFContent();
     setupInvoiceDateFields();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function renderPDFContent() {
     const content = document.getElementById('pdf-content-area');
-    const data = currentPDFSource === 'tracker' ? trackerData : generatorData;
-    const rate = currentPDFSource === 'tracker'
-        ? (parseFloat(document.getElementById('hourly-rate').value) || 0)
-        : (parseFloat(document.getElementById('gen-rate').value) || 0);
-    const generatorTargetAmount =
-        currentPDFSource === 'generator'
-            ? parseFloat(document.getElementById('gen-amount').value) || 0
-            : 0;
+    const rate = parseFloat(document.getElementById('hourly-rate').value) || 0;
 
     let html = `<table class="pdf-table">
                 <thead>
                     <tr>
-                        <th>Date/Day</th>
+                        <th>Date</th>
                         <th>Hours</th>
                         <th>Minutes</th>
                     </tr>
                 </thead>
                 <tbody>`;
     
-    let tH = 0, tM = 0;
-    data.forEach(item => {
-        let h = item.hrs !== undefined ? item.hrs : item.h;
-        let m = item.mins !== undefined ? item.mins : item.m;
-        let label = item.date ? formatDate(item.date) : `Day ${item.day}`;
-        tH += h; 
-        tM += m;
+    let rawH = 0;
+    let rawM = 0;
+    let totalMinutes = 0;
+
+    trackerData.forEach(item => {
+        const h = parseInt(item.hrs) || 0;
+        const m = parseInt(item.mins) || 0;
+        rawH += h; 
+        rawM += m;
+        totalMinutes += (h * 60) + m;
+        const label = formatDate(item.date);
         html += `<tr><td>${label}</td><td>${h}</td><td>${m}</td></tr>`;
     });
 
-    let finalTotalH = tH + Math.floor(tM / 60);
-    let finalTotalM = tM % 60;
-    const computedAmt = (finalTotalH + finalTotalM / 60) * rate;
-    const grandTotal =
-        currentPDFSource === 'generator' && generatorTargetAmount > 0
-            ? generatorTargetAmount
-            : computedAmt;
+    const finalTotalH = Math.floor(totalMinutes / 60);
+    const finalTotalM = totalMinutes % 60;
+    const totalDecimalHrs = totalMinutes / 60;
+    const grandTotal = totalDecimalHrs * rate;
+    const formattedGrandTotal = grandTotal.toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
 
     html += `</tbody>
              <tfoot>
-                <tr style="background: #f9f9f9; font-weight: bold;">
-                    <td>Total</td>
-                    <td>${tH} Hrs</td>
-                    <td>${tM} Mins</td>
+                <tr style="background: #f8fafc; font-weight: bold;">
+                    <td>Total (${trackerData.length} Working Days)</td>
+                    <td>${rawH} Hrs</td>
+                    <td>${rawM} Mins</td>
                 </tr>
              </tfoot>
              </table>`;
              
     html += `
-        <div class="pdf-summary" style="margin-top: 25px; text-align: right; border-top: 1px solid #eee; padding-top: 10px;">
-            <p style="margin: 5px 0;">Total Hours: <strong>${finalTotalH}h ${finalTotalM}m</strong></p>
+        <div class="pdf-summary" style="margin-top: 25px; text-align: right; border-top: 2px solid #0f172a; padding-top: 14px;">
+            <p style="margin: 5px 0;">Total Time: <strong>${finalTotalH}h ${finalTotalM}m</strong> (${totalDecimalHrs.toFixed(2)} billable hours)</p>
             <p style="margin: 5px 0;">Price Per Hour: <strong>₹${rate.toFixed(2)}</strong></p>
-            <p style="font-size: 1.3rem; color: #000; margin-top: 10px;"><strong>Grand Total: ₹${grandTotal.toFixed(2)}</strong></p>
+            <p style="font-size: 1.35rem; color: #0f172a; margin-top: 10px;"><strong>Grand Total: ₹${formattedGrandTotal}</strong></p>
         </div>`;
     
     content.innerHTML = html;
@@ -399,6 +701,9 @@ function downloadPDF() {
     window.print();
 }
 
-function goBackFromPDF() { showSection(currentPDFSource); }
+function goBackFromPDF() { 
+    showSection('tracker'); 
+}
 
+// Initial Render on Page Load
 renderTracker();

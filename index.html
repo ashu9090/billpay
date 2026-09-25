@@ -1,108 +1,348 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Work Log & Invoice Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
 <body>
 
-    <nav class="nav-bar">
-        <button onclick="showSection('tracker')">Time Tracker</button>
-        <button onclick="showSection('generator')">Work Log Generator</button>
-    </nav>
+    <!-- Top Navigation Bar -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="brand">
+                <span class="brand-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h1 class="brand-title">BillPay & WorkLog</h1>
+                    <span class="brand-subtitle">Time Tracker & Monthly Invoice Generator</span>
+                </div>
+            </div>
+            <nav class="nav-bar">
+                <button class="nav-btn active" id="nav-tracker-btn" onclick="showSection('tracker')">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span>Time Tracker</span>
+                </button>
+                <!-- TOP AUTOMATE BUTTON -->
+                <button class="nav-btn btn-automate-nav" id="top-automate-btn" onclick="openAutomateModal()" title="Auto-fill entries for the entire month">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                    </svg>
+                    <span>Automate Month</span>
+                </button>
+            </nav>
+        </div>
+    </header>
 
-    <section id="tracker-section" class="container">
-        <div class="input-card">
+    <!-- Main Tracker Section -->
+    <main id="tracker-section" class="container">
+        
+
+        <!-- Manual Single Entry Card -->
+        <div class="card input-card">
+            <div class="card-header-row">
+                <div class="card-title">
+                    <span class="card-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                    </span>
+                    <span>Manual Single Entry</span>
+                </div>
+                <div class="card-actions">
+                    <button class="btn-reset" onclick="resetAllData()" title="Clear all stored time entries">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                        <span>Reset All Data</span>
+                    </button>
+                </div>
+            </div>
             <div class="input-row">
-                <input type="date" id="track-date">
-                <input type="number" id="track-hours" placeholder="Hour">
-                <input type="number" id="track-mins" placeholder="Minute">
-                <button class="btn-save" onclick="saveTimeEntry()">Save</button>
-                <button class="btn-reset" onclick="resetAllData()">Reset All</button>
+                <div class="input-group">
+                    <label for="track-date">Date</label>
+                    <input type="date" id="track-date">
+                </div>
+                <div class="input-group">
+                    <label for="track-hours">Hours</label>
+                    <input type="number" id="track-hours" placeholder="e.g. 8" min="0" max="24">
+                </div>
+                <div class="input-group">
+                    <label for="track-mins">Minutes</label>
+                    <input type="number" id="track-mins" placeholder="e.g. 0" min="0" max="59">
+                </div>
+                <div class="input-group btn-align">
+                    <button class="btn-save" onclick="saveTimeEntry()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                            <polyline points="7 3 7 8 15 8"></polyline>
+                        </svg>
+                        <span>Save Entry</span>
+                    </button>
+                </div>
             </div>
         </div>
 
-        <table id="tracker-table">
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Hour</th>
-                    <th>Minute</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody id="tracker-body"></tbody>
-            <tfoot>
-                <tr class="footer-row">
-                    <td id="total-days">Working Days: 0</td>
-                    <td id="total-hrs">Total Hours: 0</td>
-                    <td id="total-mins">Total Minutes: 0</td>
-                    <td></td>
-                </tr>
-            </tfoot>
-        </table>
+        <!-- Table of Logged Entries -->
+        <div class="card table-card">
+            <div class="table-header-bar">
+                <div class="table-title-group">
+                    <div class="table-title-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                    </div>
+                    <h3>Monthly Log Entries</h3>
+                    <span id="entries-counter-badge" class="count-badge">0 entries</span>
+                </div>
+                <div class="table-quick-tools">
+                    <button class="btn-sm btn-outline" onclick="openAutomateModal()">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                        </svg>
+                        <span>Auto-Generate More</span>
+                    </button>
+                </div>
+            </div>
 
-        <div class="price-calc">
-            <span id="final-time-summary">00:00</span>
-            <input type="number" id="hourly-rate" placeholder="230" oninput="calculatePrice()">
-            <span>Total Price: ₹<span id="total-price-display">0</span></span>
-            <button class="btn-save-price" onclick="savePrice()">Save Price</button>
-            <button class="btn-pdf" onclick="goToPDF('tracker')">Go to PDF Page</button>
+            <div class="table-responsive">
+                <table id="tracker-table">
+                    <thead>
+                        <tr>
+                            <th>Date & Day</th>
+                            <th>Hours</th>
+                            <th>Minutes</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tracker-body">
+                        <!-- Populated by script.js -->
+                    </tbody>
+                    <tfoot>
+                        <tr class="footer-row">
+                            <td id="total-days"><strong>Working Days:</strong> 0</td>
+                            <td id="total-hrs"><strong>0</strong> hrs</td>
+                            <td id="total-mins"><strong>0</strong> mins</td>
+                            <td id="total-net-time" class="text-center"><strong>Net: 0h 0m</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div id="empty-state" class="empty-state" style="display: none;">
+                <div class="empty-icon">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                        <path d="M22 7-10 13 2 7"></path>
+                    </svg>
+                </div>
+                <h4>No Entries Yet</h4>
+                <p>Click the <strong>Automate Month</strong> button above to auto-generate full monthly entries in 1 click.</p>
+                <button class="btn-primary-soft" onclick="openAutomateModal()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                    </svg>
+                    <span>Automate Now</span>
+                </button>
+            </div>
         </div>
-    </section>
 
-    <section id="generator-section" class="container" style="display:none;">
-        <div class="input-card generator-form">
-            <h2>Work Log Generator</h2>
-            <div class="form-group">
-                <label>Total Amount (₹)</label>
-                <input type="number" id="gen-amount" placeholder="e.g. 19025">
+        <!-- Price Calculation & PDF Navigation Card -->
+        <div class="card price-calc-card">
+            <div class="price-header">
+                <h3>Price & Invoice Calculation</h3>
             </div>
-            <div class="form-group">
-                <label>Rate Per Hour (₹)</label>
-                <input type="number" id="gen-rate" placeholder="e.g. 230">
+            <div class="price-calc-grid">
+                <div class="calc-box time-box">
+                    <span class="calc-label">Total Time Worked</span>
+                    <span id="final-time-summary" class="calc-val-time">00:00</span>
+                    <span id="decimal-time-summary" class="calc-sub-text">0.00 Decimal Hours</span>
+                </div>
+                <div class="calc-box rate-box">
+                    <span class="calc-label">Hourly Rate (₹ per hour)</span>
+                    <div class="rate-input-wrap">
+                        <span class="currency-prefix">₹</span>
+                        <input type="number" id="hourly-rate" placeholder="230" oninput="calculatePrice()">
+                    </div>
+                    <span class="calc-sub-text">Rate Per Hour</span>
+                </div>
+                <div class="calc-box total-box">
+                    <span class="calc-label">Total Amount</span>
+                    <span class="calc-val-price">₹<span id="total-price-display">0.00</span></span>
+                    <span id="price-calc-breakdown" class="calc-sub-text">0.00 hrs × ₹0</span>
+                </div>
+                <div class="calc-actions">
+                    <button class="btn-save-price" onclick="savePrice()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                        </svg>
+                        <span>Save Rate</span>
+                    </button>
+                    <button class="btn-pdf" onclick="goToPDF()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                        <span>Generate & View Invoice PDF</span>
+                    </button>
+                </div>
             </div>
-            <div class="form-group">
-                <label>Working Days in Month</label>
-                <input type="number" id="gen-days" placeholder="e.g. 31">
-            </div>
-            <div class="form-group">
-                <label>Minimum Hours Per Day</label>
-                <input type="number" id="gen-min-hours" placeholder="e.g. 3" value="3" min="1" step="0.5">
-            </div>
-            <div class="form-group">
-                <label>Maximum Hours Per Day</label>
-                <input type="number" id="gen-max-hours" placeholder="e.g. 4" value="4" min="1" step="0.5">
-            </div>
-            <button class="btn-generate" onclick="generateWorkLog()">Generate Work Log</button>
         </div>
+    </main>
 
-        <div id="generated-results" style="display:none;">
-             <div class="generator-summary">
-                 <span id="total-hours-needed">Total Hours Needed: 0</span>
-                 <span class="status-badge" id="status-badge">Status: Perfect</span>
-             </div>
-             <table id="gen-table">
-                <thead>
-                    <tr><th>Day</th><th>Hours Worked</th><th>Minutes</th></tr>
-                </thead>
-                <tbody id="gen-body"></tbody>
-                <tfoot></tfoot>
-             </table>
-             <button class="btn-pdf" onclick="goToPDF('generator')">Generate PDF</button>
+    <!-- AUTOMATE MONTH MODAL DIALOG -->
+    <div id="automate-modal" class="modal-overlay" style="display:none;" onclick="handleModalBackdropClick(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <div class="modal-icon-badge">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2>Automate Monthly Entries</h2>
+                        <p class="modal-subtext">Auto-generate working days in 1 click. Easily skip any non-working days or holidays.</p>
+                    </div>
+                </div>
+                <button class="modal-close-btn" onclick="closeAutomateModal()" title="Close">&times;</button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Configuration Settings Row -->
+                <div class="modal-form-grid">
+                    <div class="modal-field">
+                        <label for="auto-month">Select Month & Year</label>
+                        <input type="month" id="auto-month" onchange="onAutoMonthChange()">
+                    </div>
+                    <div class="modal-field">
+                        <label for="auto-daily-hours">Daily Hours</label>
+                        <input type="number" id="auto-daily-hours" value="8" min="0" max="24" oninput="updateAutoSummary()">
+                    </div>
+                    <div class="modal-field">
+                        <label for="auto-daily-mins">Daily Minutes</label>
+                        <input type="number" id="auto-daily-mins" value="0" min="0" max="59" oninput="updateAutoSummary()">
+                    </div>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="presets-container">
+                    <span class="presets-title">Quick Off-Day Filters:</span>
+                    <div class="preset-buttons-group">
+                        <button type="button" class="preset-btn active" id="preset-sun" onclick="applyPreset('sundays-off')">
+                            Sundays Off
+                        </button>
+                        <button type="button" class="preset-btn" id="preset-sat-sun" onclick="applyPreset('weekends-off')">
+                            Sat & Sun Off
+                        </button>
+                        <button type="button" class="preset-btn" id="preset-all" onclick="applyPreset('all-days')">
+                            All 7 Days Work
+                        </button>
+                        <button type="button" class="preset-btn" id="preset-clear" onclick="applyPreset('clear-all')">
+                            Skip All
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive Days Selection Grid -->
+                <div class="days-selector-wrapper">
+                    <div class="days-selector-header">
+                        <div>
+                            <h4>Days in Selected Month (Click date to Skip or Include):</h4>
+                            <p class="days-hint">
+                                Non-working day? Click any date card to toggle it as Skipped (Off Day).
+                            </p>
+                        </div>
+                        <div class="legend-group">
+                            <span class="legend-badge work"><span class="dot"></span> Working Day</span>
+                            <span class="legend-badge skip"><span class="dot"></span> Skipped / Leave</span>
+                        </div>
+                    </div>
+
+                    <!-- Grid of Day Pills -->
+                    <div id="days-grid-container" class="days-grid">
+                        <!-- Populated dynamically by script.js -->
+                    </div>
+                </div>
+
+                <!-- Replace / Append Mode -->
+                <div class="mode-selection-bar">
+                    <label class="custom-radio">
+                        <input type="radio" name="auto-mode" value="replace-month" checked>
+                        <span class="radio-mark"></span>
+                        <span class="radio-text"><strong>Replace Month:</strong> Overwrite existing entries for this month</span>
+                    </label>
+                    <label class="custom-radio">
+                        <input type="radio" name="auto-mode" value="append">
+                        <span class="radio-mark"></span>
+                        <span class="radio-text"><strong>Append:</strong> Keep existing entries and append new ones</span>
+                    </label>
+                </div>
+
+                <!-- Live Auto-Fill Summary -->
+                <div class="auto-summary-strip">
+                    <div class="summary-pill">
+                        <span class="pill-label">Total Days in Month</span>
+                        <strong id="auto-stat-total" class="pill-val">0</strong>
+                    </div>
+                    <div class="summary-pill highlight-green">
+                        <span class="pill-label">Working Days</span>
+                        <strong id="auto-stat-work" class="pill-val">0</strong>
+                    </div>
+                    <div class="summary-pill highlight-red">
+                        <span class="pill-label">Skipped (Off Days)</span>
+                        <strong id="auto-stat-skipped" class="pill-val">0</strong>
+                    </div>
+                    <div class="summary-pill highlight-blue">
+                        <span class="pill-label">Total Hours</span>
+                        <strong id="auto-stat-hours" class="pill-val">0h 0m</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeAutomateModal()">Cancel</button>
+                <button class="btn-generate-main" onclick="executeAutomateGeneration()">
+                    Generate All Working Days
+                </button>
+            </div>
         </div>
-    </section>
+    </div>
 
+    <!-- PDF Invoice Section -->
     <section id="pdf-section" class="pdf-page" style="display:none;">
         <div class="pdf-header">
-            <div class="header-left"><h1>Invoice</h1></div>
+            <div class="header-left">
+                <h1>Invoice</h1>
+                <p class="invoice-tagline">Professional Work & Hours Summary</p>
+            </div>
             <div class="header-right">
                 <p><strong>Ashish Sharma</strong><br>District Kangra, H.P, 176206</p>
             </div>
         </div>
+
         <div class="bill-to">
             <div class="bill-to-left">
                 <p><strong>BILL TO:</strong><br>ISITWA<br>Hamirpur, H.P</p>
@@ -130,10 +370,30 @@
                 </div>
             </div>
         </div>
+
         <div id="pdf-content-area"></div>
-        <button class="no-print" onclick="downloadPDF()">Download PDF</button>
-        <button class="no-print" onclick="goBackFromPDF()">Back</button>
+
+        <div class="pdf-button-bar no-print">
+            <button class="btn-download-pdf" onclick="downloadPDF()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                    <rect x="6" y="14" width="12" height="8"></rect>
+                </svg>
+                <span>Print / Download PDF</span>
+            </button>
+            <button class="btn-back" onclick="goBackFromPDF()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Back to Tracker</span>
+            </button>
+        </div>
     </section>
+
+    <!-- Global Floating Toast Notification -->
+    <div id="toast-notification" class="toast-box"></div>
 
     <script src="script.js"></script>
 </body>
