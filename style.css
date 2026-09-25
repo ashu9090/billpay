@@ -1,6 +1,7 @@
 /* ==========================================================================
    BillPay & WorkLog - Executive Professional Design System
    Font Family: Inter (Clean, Modern, Corporate Typography)
+   Mobile Responsive & A4 Print Ready
    ========================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
@@ -74,6 +75,7 @@ body {
     color: var(--text-main);
     line-height: 1.5;
     padding-bottom: 48px;
+    overflow-x: hidden;
 }
 
 input, button, select, textarea, optgroup, table, th, td {
@@ -119,6 +121,7 @@ input, button, select, textarea, optgroup, table, th, td {
     align-items: center;
     justify-content: center;
     box-shadow: var(--shadow-xs);
+    flex-shrink: 0;
 }
 
 .brand-title {
@@ -154,6 +157,7 @@ input, button, select, textarea, optgroup, table, th, td {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    white-space: nowrap;
 }
 
 .nav-btn:hover {
@@ -206,76 +210,6 @@ input, button, select, textarea, optgroup, table, th, td {
 }
 
 /* ==========================================================================
-   Executive Automation Banner
-   ========================================================================== */
-
-.automate-banner {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-left: 4px solid var(--primary);
-    border-radius: var(--radius-md);
-    padding: 20px 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 24px;
-    box-shadow: var(--shadow-xs);
-}
-
-.banner-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 10px;
-    background: var(--primary-light);
-    color: var(--primary);
-    border: 1px solid rgba(37, 99, 235, 0.2);
-    border-radius: var(--radius-xs);
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 8px;
-}
-
-.banner-info h3 {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--slate-900);
-    margin-bottom: 4px;
-    letter-spacing: -0.01em;
-}
-
-.banner-info p {
-    font-size: 0.88rem;
-    color: var(--slate-600);
-    line-height: 1.5;
-    max-width: 760px;
-}
-
-.btn-banner-action {
-    background: var(--slate-900);
-    color: #ffffff;
-    border: 1px solid var(--slate-900);
-    padding: 10px 20px;
-    border-radius: var(--radius-sm);
-    font-weight: 600;
-    font-size: 0.88rem;
-    cursor: pointer;
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.15s ease;
-}
-
-.btn-banner-action:hover {
-    background: var(--slate-800);
-    border-color: var(--slate-800);
-    box-shadow: var(--shadow-sm);
-}
-
-/* ==========================================================================
    Manual Input Card
    ========================================================================== */
 
@@ -286,6 +220,8 @@ input, button, select, textarea, optgroup, table, th, td {
     margin-bottom: 18px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .card-title {
@@ -334,6 +270,7 @@ input, button, select, textarea, optgroup, table, th, td {
     color: var(--text-main);
     background: #ffffff;
     transition: border-color 0.15s ease;
+    width: 100%;
 }
 
 .input-group input:focus {
@@ -359,6 +296,7 @@ input, button, select, textarea, optgroup, table, th, td {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    white-space: nowrap;
 }
 
 .btn-save:hover {
@@ -396,6 +334,8 @@ input, button, select, textarea, optgroup, table, th, td {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .table-title-group {
@@ -450,12 +390,14 @@ input, button, select, textarea, optgroup, table, th, td {
 
 .table-responsive {
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     border-radius: var(--radius-md);
     border: 1px solid var(--border);
 }
 
 table {
     width: 100%;
+    min-width: 520px;
     border-collapse: collapse;
     background: #ffffff;
     font-size: 0.88rem;
@@ -495,6 +437,7 @@ tbody tr:last-child td {
     font-weight: 600;
     color: var(--slate-900);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .day-badge {
@@ -533,6 +476,7 @@ tbody tr:last-child td {
     display: flex;
     justify-content: center;
     gap: 6px;
+    white-space: nowrap;
 }
 
 .btn-edit {
@@ -586,6 +530,7 @@ tbody tr:last-child td {
 
 .footer-row td {
     padding: 12px 16px;
+    white-space: nowrap;
 }
 
 /* Empty state */
@@ -647,9 +592,9 @@ tbody tr:last-child td {
 
 .price-calc-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 16px;
-    align-items: center;
+    align-items: stretch;
 }
 
 .calc-box {
@@ -659,7 +604,8 @@ tbody tr:last-child td {
     padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    justify-content: center;
+    gap: 4px;
 }
 
 .calc-label {
@@ -734,13 +680,14 @@ tbody tr:last-child td {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    justify-content: center;
 }
 
 .btn-save-price {
     background: #ffffff;
     color: var(--slate-700);
     border: 1px solid var(--border);
-    padding: 9px 16px;
+    padding: 10px 16px;
     border-radius: var(--radius-sm);
     font-weight: 600;
     font-size: 0.86rem;
@@ -762,7 +709,7 @@ tbody tr:last-child td {
     background: var(--primary);
     color: #ffffff;
     border: 1px solid var(--primary);
-    padding: 10px 16px;
+    padding: 11px 16px;
     border-radius: var(--radius-sm);
     font-weight: 600;
     font-size: 0.88rem;
@@ -790,13 +737,13 @@ tbody tr:last-child td {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(15, 23, 42, 0.55);
+    background: rgba(15, 23, 42, 0.6);
     backdrop-filter: blur(4px);
     z-index: 1000;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: 16px;
 }
 
 .modal-card {
@@ -836,6 +783,7 @@ tbody tr:last-child td {
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .modal-header h2 {
@@ -878,7 +826,7 @@ tbody tr:last-child td {
 
 .modal-form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 16px;
 }
 
@@ -901,6 +849,7 @@ tbody tr:last-child td {
     font-size: 0.9rem;
     font-family: inherit;
     transition: all 0.15s ease;
+    width: 100%;
 }
 
 .modal-field input:focus {
@@ -968,7 +917,7 @@ tbody tr:last-child td {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 16px;
+    gap: 12px;
     flex-wrap: wrap;
 }
 
@@ -1008,7 +957,7 @@ tbody tr:last-child td {
 
 .days-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
     gap: 8px;
     max-height: 220px;
     overflow-y: auto;
@@ -1229,11 +1178,13 @@ tbody tr:last-child td {
     align-items: center;
     gap: 10px;
     border: 1px solid var(--slate-700);
+    max-width: 90vw;
 }
 
 .toast-icon {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
 }
 
 .toast-box.success {
@@ -1273,6 +1224,7 @@ tbody tr:last-child td {
     margin-bottom: 24px;
     padding-bottom: 16px;
     border-bottom: 2px solid var(--slate-900);
+    gap: 16px;
 }
 
 .pdf-header h1 {
@@ -1302,6 +1254,7 @@ tbody tr:last-child td {
     margin-bottom: 24px;
     padding-bottom: 16px;
     border-bottom: 1px solid var(--border);
+    gap: 16px;
 }
 
 .bill-to-left {
@@ -1461,7 +1414,242 @@ tbody tr:last-child td {
 }
 
 /* ==========================================================================
-   Print Rules
+   Mobile Responsive Media Queries (Tablets & Phones)
+   ========================================================================== */
+
+@media (max-width: 768px) {
+    body {
+        padding-bottom: 32px;
+    }
+
+    .header-container {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 10px 16px;
+    }
+
+    .brand {
+        justify-content: center;
+    }
+
+    .nav-bar {
+        justify-content: center;
+        width: 100%;
+    }
+
+    .nav-btn {
+        flex: 1;
+        justify-content: center;
+        padding: 8px 12px;
+        font-size: 0.82rem;
+    }
+
+    .container {
+        margin: 16px auto;
+        padding: 0 12px;
+        gap: 16px;
+    }
+
+    .card {
+        padding: 16px;
+        border-radius: var(--radius-md);
+    }
+
+    .card-header-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .card-actions {
+        width: 100%;
+    }
+
+    .btn-reset {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .input-row {
+        flex-direction: column;
+        gap: 12px;
+        align-items: stretch;
+    }
+
+    .input-group {
+        width: 100%;
+        min-width: 100%;
+    }
+
+    .btn-align {
+        width: 100%;
+    }
+
+    .btn-save {
+        width: 100%;
+        justify-content: center;
+        padding: 11px;
+    }
+
+    .price-calc-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .calc-actions {
+        width: 100%;
+    }
+
+    .btn-save-price,
+    .btn-pdf {
+        width: 100%;
+        padding: 12px;
+    }
+
+    /* Modal Responsive */
+    .modal-overlay {
+        padding: 10px;
+        align-items: flex-end;
+    }
+
+    .modal-card {
+        max-height: 94vh;
+        border-radius: var(--radius-md) var(--radius-md) 0 0;
+        width: 100%;
+    }
+
+    .modal-header {
+        padding: 14px 16px;
+    }
+
+    .modal-body {
+        padding: 16px;
+        gap: 14px;
+    }
+
+    .modal-form-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .presets-container {
+        padding: 10px 12px;
+    }
+
+    .preset-buttons-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+
+    .preset-btn {
+        text-align: center;
+        padding: 8px 6px;
+        font-size: 0.76rem;
+    }
+
+    .days-grid {
+        grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+        gap: 6px;
+        padding: 6px;
+        max-height: 180px;
+    }
+
+    .day-card {
+        padding: 6px 2px;
+    }
+
+    .day-card .day-num {
+        font-size: 0.92rem;
+    }
+
+    .mode-selection-bar {
+        flex-direction: column;
+        gap: 10px;
+        padding: 10px 12px;
+    }
+
+    .auto-summary-strip {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .modal-footer {
+        flex-direction: column-reverse;
+        padding: 12px 16px;
+        gap: 8px;
+    }
+
+    .btn-cancel,
+    .btn-generate-main {
+        width: 100%;
+        justify-content: center;
+        padding: 11px;
+    }
+
+    /* On-Screen PDF view on mobile */
+    .pdf-page {
+        width: 100%;
+        min-height: auto;
+        padding: 20px 14px;
+        margin: 10px 0;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .pdf-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .header-right {
+        text-align: left;
+    }
+
+    .bill-to {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .date-inputs {
+        align-items: flex-start;
+        width: 100%;
+    }
+
+    .date-input-group {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .date-input-group label {
+        min-width: auto;
+        text-align: left;
+    }
+
+    .pdf-button-bar {
+        flex-direction: column;
+    }
+
+    .btn-download-pdf,
+    .btn-back {
+        width: 100%;
+        justify-content: center;
+        padding: 12px;
+    }
+
+    .toast-box {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        max-width: calc(100% - 32px);
+        justify-content: center;
+    }
+}
+
+/* ==========================================================================
+   Print Rules (Preserved A4 Physical Format for Printing)
    ========================================================================== */
 
 @media print { 
@@ -1480,8 +1668,7 @@ tbody tr:last-child td {
     .no-print, 
     .app-header,
     .modal-overlay,
-    .toast-box,
-    .automate-banner {
+    .toast-box {
         display: none !important;
     }
     
