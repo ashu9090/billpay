@@ -10,6 +10,15 @@ let savedPrice = JSON.parse(localStorage.getItem('savedPrice')) || null;
 let automateDaysState = [];
 let activePreset = 'sundays-off';
 
+const DEFAULT_PAGE_TITLE = document.title;
+
+function getInvoicePdfTitle() {
+    const now = new Date();
+    const monthName = now.toLocaleDateString('en-US', { month: 'long' });
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${monthName} ${day} Invoice Bill`;
+}
+
 // --- NAVIGATION ---
 function showSection(sectionId) {
     const trackerSec = document.getElementById('tracker-section');
@@ -20,10 +29,12 @@ function showSection(sectionId) {
         trackerSec.style.display = 'flex';
         pdfSec.style.display = 'none';
         if (navTrackerBtn) navTrackerBtn.classList.add('active');
+        document.title = DEFAULT_PAGE_TITLE;
     } else {
         trackerSec.style.display = 'none';
         pdfSec.style.display = 'block';
         if (navTrackerBtn) navTrackerBtn.classList.remove('active');
+        document.title = getInvoicePdfTitle();
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -687,6 +698,7 @@ function renderPDFContent() {
 }
 
 function downloadPDF() {
+    document.title = getInvoicePdfTitle();
     prepareInvoiceDatesForPrint();
     const afterPrint = () => {
         restoreInvoiceDatesAfterPrint();
@@ -700,6 +712,21 @@ function downloadPDF() {
     }, 2000);
     window.print();
 }
+
+window.addEventListener('beforeprint', () => {
+    const pdfSec = document.getElementById('pdf-section');
+    if (pdfSec && pdfSec.style.display !== 'none') {
+        document.title = getInvoicePdfTitle();
+        prepareInvoiceDatesForPrint();
+    }
+});
+
+window.addEventListener('afterprint', () => {
+    const pdfSec = document.getElementById('pdf-section');
+    if (pdfSec && pdfSec.style.display !== 'none') {
+        restoreInvoiceDatesAfterPrint();
+    }
+});
 
 function goBackFromPDF() { 
     showSection('tracker'); 
